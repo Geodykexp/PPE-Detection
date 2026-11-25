@@ -1,0 +1,13 @@
+.venv/
+.git/
+Dataset/
+Redundant_files/
+ML model output/
+Reference Codes/
+Documentations/
+Website/
+__pycache__/
+.ipynb_checkpoints/
+*.pt
+*.pth
+*.zip

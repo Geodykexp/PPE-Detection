@@ -1,0 +1,129 @@
+<!DOCTYPE html> 
+<html lang="en">
+    <head>
+        <meta charset="UTF-8"> 
+        <!-- It tells the browser to read the HTML file using UTF-8, which is the universal character standard for the web. -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- Makes your site mobile-friendly -->
+
+        <title> PPE Detection System</title>
+        <link rel="stylesheet" href="styles.css"/>
+    </head>
+    <body>
+        <div class="card">
+            <h1>PPE Detection System</h1>
+            <p>Upload a site photo to check for Hardhats, Masks and Safety Vests.</p>
+            
+            <div class="controls">
+                <input type="file" id="imageInput" accept="image/*" />
+                <button id="predictBtn" disabled>Detect PPE</button>
+                <span id= "status"></span>
+            </div>
+
+            <canvas id="canvas"></canvas>
+            <ul id="resultsList"></ul>
+        </div>
+
+        <script>
+            // Frontend API fetch and HTML5 Canvas bounding-box rendering adapted for CS50x
+            // const API_URL = "http://127.0.0.1:8000/predict"; // Replace with your AWS Lambda URL when deployed
+            // For now, the url present is for local host in desktop
+
+            //Replaced with AWS Lambda URL
+            const API_URL = "https://qlfrnqks6gyzaaqgo4ypi7f2cq0olnfy.lambda-url.us-east-1.on.aws/predict"; //Replace with your AWS Lambda URL
+
+            const imageInput =  document.getElementById("imageInput");
+            const predictBtn = document.getElementById("predictBtn");
+            const statusText = document.getElementById("status");
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+            const resultsList = document.getElementById("resultsList");
+
+            let loadedImage = null;
+
+            //1. Preview selected images on camera
+            imageInput.addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        loadedImage = img;
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                        predictBtn.disabled = false;
+                        resultsList.innerHTML = "";
+                        statusText.textContent = "";
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            //2. Send Image to FastAPI and draw bounding box
+            predictBtn.addEventListener("click", async () => {
+                const file = imageInput.files[0];
+                if (!file || !loadedImage) return;
+
+                predictBtn.disabled = true;
+                statusText.textContent = "Analyzing image...";
+                resultsList.innerHTML = "";
+
+                const formData = new FormData();
+                formData.append("file", file);
+
+                try {
+                    const response = await fetch(API_URL, {
+                        method: "POST",
+                        body: formData,
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    drawPredictions(data.predictions || []);
+                    statusText.textContent = `Found ${data.predictions.length} object(s).`;
+                }   catch(err) {
+                    statusText.textContent = `Error: ${err.message}`;
+                }   finally {
+                    predictBtn.disabled= false;
+                }      
+            });
+
+            //3. Draw bounding boxes and labels
+            function drawPredictions(predictions) {
+                ctx.drawImage(loadedImage, 0, 0);
+                ctx.lineWidth = Math.max(2, Math.round(canvas.width / 300));
+                ctx.font = `bold ${Math.max(14, Math.round(canvas.width / 50))}px sans-serif`;
+
+                predictions.forEach((pred) => {
+                    const[x1, y1, x2, y2]  = pred.box;
+                    const label = `${pred.class} (${(pred.confidence * 100).toFixed(1)}%)`;
+                    const isViolation = pred.class.startsWith("NO-");
+                    const color = isViolation ? "#dc2626" : "#16a34a";
+
+                    ctx.strokeStyle = color;
+                    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+                    const textWidth = ctx.measureText(label).width;
+                    const textHeight = parseInt(ctx.font, 10);
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x1, Math.max(0, y1 - textHeight - 6), textWidth + 8, textHeight + 6);
+
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillText(label, x1 + 4, Math.max(textHeight, y1 - 4));
+
+                    const li = document.createElement("li");
+                    li.className = isViolation ? "badge-warn" : "badge-ok";
+                    li.textContent = label;
+                    resultsList.appendChild(li);
+                });
+            }
+
+        </script>
+    </body>
+</html>
