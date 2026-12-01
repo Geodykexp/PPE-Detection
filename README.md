@@ -1,7 +1,16 @@
+## PPE Detection Project
+The inspiration for this project came from by background in safety engineering and need to maintain safety compliance amongst wokers in the work place especially facilities that perform hazardous operations.
+
+The aim of this project is to prevent workplace accidents and loss time injury by identifying individuals who compy with the appropriate PPE clothing and those who fail to adhere to it which can help companies to enforce safety compliance in the workplace and implement effective guardrails against non-compliance.
+
+The dataset was gotten from kaggle with the link: https://www.kaggle.com/datasets/snehilsanyal/construction-site-safety-image-dataset-roboflow
+
+
+#### Video Demo: https://youtu.be/K8Nx5oVEVvA
+
 ## Model Development Overview
 
 This project evaluates 2 model architectures on the **Construction Site Safety Image Dataset**:
-
 
 - **Faster R-CNN**: with ResNet50 backbone 
 - **YOLO26n**: Latest YOLO model architecture
@@ -12,6 +21,7 @@ The notebook [PPE Detection (Faster R-CNN_YOLO).ipynb](PPE Detection (Faster R-C
 - Bounding box visualization
 - Model training
 - Inference and evaluation
+
 
 ## Dataset Classes
 
@@ -376,7 +386,7 @@ Key packages (see `pyproject.toml`):
 - `numpy` - Numerical operations
 - `onnxruntime` - ONNX inference
 - `mangum` - Python adapter library for AWS Lambda
-- `python-multipart` - 
+- `python-multipart` - Streaming multipart parser
 - `pi-heif` - for compatibility with apple's .heic or .heif  
 
 ## License
